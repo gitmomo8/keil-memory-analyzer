@@ -1,0 +1,793 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>Keil Memory Analyzer - Local</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: #f3f5f9;
+    color: #1e293b;
+    min-height: 100vh;
+    padding: 35px 18px;
+}
+
+.container {
+    max-width: 1050px;
+    margin: auto;
+}
+
+.header {
+    margin-bottom: 28px;
+}
+
+.header h1 {
+    font-size: 27px;
+    font-weight: 700;
+    color: #172554;
+}
+
+.header p {
+    color: #64748b;
+    margin-top: 9px;
+    font-size: 14px;
+}
+
+.local-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 13px;
+    padding: 6px 10px;
+    border-radius: 20px;
+    background: #ecfdf5;
+    color: #047857;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+}
+
+.panel {
+    background: white;
+    border: 1px solid #e5eaf1;
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 16px rgba(15,23,42,.035);
+}
+
+.panel-title {
+    font-size: 16px;
+    font-weight: 650;
+    margin-bottom: 18px;
+}
+
+textarea {
+    width: 100%;
+    height: 110px;
+    resize: vertical;
+    padding: 15px;
+    border: 1px solid #dbe3ee;
+    border-radius: 9px;
+    background: #f8fafc;
+    font-family: Consolas, monospace;
+    font-size: 14px;
+    color: #334155;
+    outline: none;
+    transition: .2s;
+}
+
+textarea:focus,
+input:focus,
+select:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59,130,246,.1);
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+    flex-wrap: wrap;
+}
+
+button {
+    border: none;
+    border-radius: 8px;
+    padding: 11px 22px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.primary {
+    background: #2563eb;
+    color: white;
+}
+
+.primary:hover {
+    background: #1d4ed8;
+}
+
+.secondary {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.secondary:hover {
+    background: #e2e8f0;
+}
+
+.danger-btn {
+    background: #fff1f2;
+    color: #be123c;
+}
+
+.danger-btn:hover {
+    background: #ffe4e6;
+}
+
+.error {
+    color: #dc2626;
+    font-size: 13px;
+    margin-top: 12px;
+    display: none;
+}
+
+.config-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+}
+
+.field label {
+    display: block;
+    color: #64748b;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.field input,
+.field select {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #dbe3ee;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    background: white;
+}
+
+.results {
+    display: none;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+}
+
+.metric {
+    padding: 23px;
+    border-radius: 12px;
+    border: 1px solid #e5eaf1;
+    background: #fff;
+}
+
+.metric-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.metric-name {
+    font-size: 14px;
+    color: #64748b;
+    font-weight: 600;
+}
+
+.metric-icon {
+    width: 35px;
+    height: 35px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+}
+
+.flash-icon {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.ram-icon {
+    background: #ecfdf5;
+    color: #059669;
+}
+
+.big-number {
+    font-size: 30px;
+    font-weight: 750;
+    letter-spacing: -1px;
+    color: #172554;
+}
+
+.unit {
+    font-size: 13px;
+    color: #94a3b8;
+    margin-left: 5px;
+}
+
+.sub-number {
+    font-size: 13px;
+    color: #64748b;
+    margin-top: 6px;
+}
+
+.progress-bg {
+    height: 9px;
+    background: #eef2f7;
+    border-radius: 10px;
+    margin-top: 20px;
+    overflow: hidden;
+}
+
+.progress {
+    height: 100%;
+    border-radius: 10px;
+    width: 0;
+    transition: width .5s;
+}
+
+.flash-bar {
+    background: #3b82f6;
+}
+
+.ram-bar {
+    background: #10b981;
+}
+
+.usage-info {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 11px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.breakdown {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+
+.break-item {
+    background: #f8fafc;
+    padding: 17px;
+    border-radius: 9px;
+}
+
+.break-item span {
+    display: block;
+    color: #64748b;
+    font-size: 12px;
+    margin-bottom: 8px;
+}
+
+.break-item strong {
+    font-size: 18px;
+    color: #334155;
+}
+
+.status {
+    margin-top: 18px;
+    padding: 15px;
+    border-radius: 9px;
+    font-size: 13px;
+    line-height: 1.8;
+    background: #f0fdf4;
+    color: #166534;
+}
+
+.status.warning {
+    background: #fff7ed;
+    color: #c2410c;
+}
+
+.status.danger {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.note {
+    font-size: 12px;
+    line-height: 1.8;
+    color: #94a3b8;
+    margin-top: 17px;
+}
+
+.footer {
+    text-align: center;
+    font-size: 12px;
+    color: #94a3b8;
+    padding: 10px 0 25px;
+}
+
+@media(max-width:650px) {
+    .cards,
+    .config-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .breakdown {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .big-number {
+        font-size: 25px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>Keil Memory Analyzer</h1>
+        <p>嵌入式 MCU 程序内存分析工具 · Flash & RAM</p>
+
+        <div class="local-tag">
+            <span class="dot"></span>
+            纯本地运行 · 不上传 · 不保存
+        </div>
+    </div>
+
+    <!-- 编译信息输入 -->
+    <div class="panel">
+        <div class="panel-title">01 / 编译信息输入</div>
+
+        <textarea id="input" spellcheck="false"
+        placeholder="请粘贴 Keil 编译输出，例如：
+
+Program Size: Code=9116 RO-data=352 RW-data=12 ZI-data=2484"></textarea>
+
+        <div class="actions">
+            <button class="primary" id="analyzeBtn">开始分析</button>
+            <button class="secondary" id="exampleBtn">加载示例</button>
+            <button class="danger-btn" id="clearBtn">清空数据</button>
+        </div>
+
+        <div class="error" id="error"></div>
+    </div>
+
+    <!-- MCU 容量配置 -->
+    <div class="panel">
+        <div class="panel-title">02 / MCU 存储容量配置</div>
+
+        <div class="config-grid">
+
+            <div class="field">
+                <label>Flash 容量</label>
+                <select id="flash">
+                    <option value="32">32 KB</option>
+                    <option value="64" selected>64 KB</option>
+                    <option value="128">128 KB</option>
+                    <option value="256">256 KB</option>
+                    <option value="512">512 KB</option>
+                    <option value="1024">1024 KB</option>
+                    <option value="2048">2048 KB</option>
+                    <option value="custom">自定义容量</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label>RAM 容量</label>
+                <select id="ram">
+                    <option value="8">8 KB</option>
+                    <option value="20" selected>20 KB</option>
+                    <option value="32">32 KB</option>
+                    <option value="64">64 KB</option>
+                    <option value="128">128 KB</option>
+                    <option value="256">256 KB</option>
+                    <option value="512">512 KB</option>
+                    <option value="custom">自定义容量</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label>自定义 Flash 容量（KB）</label>
+                <input type="number" id="customFlash"
+                placeholder="例如：1024" min="0.001" step="any">
+            </div>
+
+            <div class="field">
+                <label>自定义 RAM 容量（KB）</label>
+                <input type="number" id="customRam"
+                placeholder="例如：192" min="0.001" step="any">
+            </div>
+
+        </div>
+
+        <p class="note">
+            容量请根据具体 MCU 型号的数据手册填写。
+            自定义容量仅在选择“自定义容量”时生效。
+        </p>
+    </div>
+
+    <!-- 分析结果 -->
+    <div class="results" id="results">
+
+        <div class="panel">
+            <div class="panel-title">03 / 内存使用概览</div>
+
+            <div class="cards">
+
+                <!-- Flash -->
+                <div class="metric">
+                    <div class="metric-header">
+                        <span class="metric-name">FLASH 使用情况</span>
+                        <div class="metric-icon flash-icon">▤</div>
+                    </div>
+
+                    <div>
+                        <span class="big-number" id="flashUsed">0</span>
+                        <span class="unit">KB</span>
+                    </div>
+
+                    <div class="sub-number" id="flashBytes">0 Bytes</div>
+
+                    <div class="progress-bg">
+                        <div class="progress flash-bar" id="flashBar"></div>
+                    </div>
+
+                    <div class="usage-info">
+                        <span id="flashPercent">0% 已使用</span>
+                        <span id="flashRemain">剩余 0 KB</span>
+                    </div>
+                </div>
+
+                <!-- RAM -->
+                <div class="metric">
+                    <div class="metric-header">
+                        <span class="metric-name">RAM 使用情况</span>
+                        <div class="metric-icon ram-icon">▦</div>
+                    </div>
+
+                    <div>
+                        <span class="big-number" id="ramUsed">0</span>
+                        <span class="unit">KB</span>
+                    </div>
+
+                    <div class="sub-number" id="ramBytes">0 Bytes</div>
+
+                    <div class="progress-bg">
+                        <div class="progress ram-bar" id="ramBar"></div>
+                    </div>
+
+                    <div class="usage-info">
+                        <span id="ramPercent">0% 已使用</span>
+                        <span id="ramRemain">剩余 0 KB</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="status" id="status"></div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">04 / 程序内存分布详情</div>
+
+            <div class="breakdown">
+                <div class="break-item">
+                    <span>Code</span>
+                    <strong id="code">0 B</strong>
+                </div>
+
+                <div class="break-item">
+                    <span>RO-data</span>
+                    <strong id="ro">0 B</strong>
+                </div>
+
+                <div class="break-item">
+                    <span>RW-data</span>
+                    <strong id="rw">0 B</strong>
+                </div>
+
+                <div class="break-item">
+                    <span>ZI-data</span>
+                    <strong id="zi">0 B</strong>
+                </div>
+            </div>
+
+            <p class="note">
+                Flash = Code + RO-data + RW-data<br>
+                RAM = RW-data + ZI-data<br>
+                RW-data 在 Flash 中保存初始值，运行时复制到 RAM。<br>
+                ZI-data 在启动时由运行库初始化为零。
+            </p>
+        </div>
+
+    </div>
+
+    <div class="footer">
+        Keil Memory Analyzer · Offline Local Tool · No External Dependencies
+    </div>
+
+</div>
+
+<script>
+"use strict";
+
+// 不使用任何持久化 API
+// 不使用网络请求
+// 所有数据仅在当前页面内存中处理
+
+let memoryData = null;
+
+const $ = id => document.getElementById(id);
+
+function formatKB(bytes) {
+    return (bytes / 1024).toFixed(2);
+}
+
+function formatBytes(bytes) {
+    return bytes.toLocaleString("en-US") + " Bytes";
+}
+
+function getCapacity(id, customId) {
+    const value = $(id).value;
+
+    if (value === "custom") {
+        const custom = Number($(customId).value);
+
+        if (!Number.isFinite(custom) || custom <= 0) {
+            throw new Error("请输入有效的自定义容量。");
+        }
+
+        return custom * 1024;
+    }
+
+    return Number(value) * 1024;
+}
+
+// 解析 Keil 编译输出
+function analyze() {
+
+    const input = $("input").value;
+    const error = $("error");
+
+    error.style.display = "none";
+
+    const pattern =
+        /Code\s*=\s*([\d,]+)\s+RO-data\s*=\s*([\d,]+)\s+RW-data\s*=\s*([\d,]+)\s+ZI-data\s*=\s*([\d,]+)/i;
+
+    const match = input.match(pattern);
+
+    if (!match) {
+        error.textContent =
+            "未识别到有效数据，请检查是否包含 Code、RO-data、RW-data 和 ZI-data。";
+        error.style.display = "block";
+        return;
+    }
+
+    const values = match.slice(1).map(
+        value => Number(value.replace(/,/g, ""))
+    );
+
+    if (!values.every(
+        value => Number.isSafeInteger(value) && value >= 0
+    )) {
+        error.textContent =
+            "数据格式错误，请输入有效的非负整数。";
+        error.style.display = "block";
+        return;
+    }
+
+    const [code, ro, rw, zi] = values;
+
+    const flashUsed = code + ro + rw;
+    const ramUsed = rw + zi;
+
+    if (flashUsed === 0 && ramUsed === 0) {
+        error.textContent =
+            "解析结果全部为零，请检查输入数据。";
+        error.style.display = "block";
+        return;
+    }
+
+    memoryData = {
+        code,
+        ro,
+        rw,
+        zi,
+        flashUsed,
+        ramUsed
+    };
+
+    render();
+}
+
+// 更新显示
+function render() {
+
+    if (!memoryData) return;
+
+    try {
+
+        const flashTotal =
+            getCapacity("flash", "customFlash");
+
+        const ramTotal =
+            getCapacity("ram", "customRam");
+
+        const d = memoryData;
+
+        const flashPercent =
+            d.flashUsed / flashTotal * 100;
+
+        const ramPercent =
+            d.ramUsed / ramTotal * 100;
+
+        const flashRemain =
+            flashTotal - d.flashUsed;
+
+        const ramRemain =
+            ramTotal - d.ramUsed;
+
+        $("results").style.display = "block";
+
+        $("flashUsed").textContent =
+            formatKB(d.flashUsed);
+
+        $("flashBytes").textContent =
+            formatBytes(d.flashUsed);
+
+        $("ramUsed").textContent =
+            formatKB(d.ramUsed);
+
+        $("ramBytes").textContent =
+            formatBytes(d.ramUsed);
+
+        $("flashPercent").textContent =
+            flashPercent.toFixed(1) + "% 已使用";
+
+        $("ramPercent").textContent =
+            ramPercent.toFixed(1) + "% 已使用";
+
+        $("flashRemain").textContent =
+            "剩余 " +
+            formatKB(Math.max(0, flashRemain)) + " KB";
+
+        $("ramRemain").textContent =
+            "剩余 " +
+            formatKB(Math.max(0, ramRemain)) + " KB";
+
+        $("flashBar").style.width =
+            Math.min(100, flashPercent) + "%";
+
+        $("ramBar").style.width =
+            Math.min(100, ramPercent) + "%";
+
+        $("code").textContent = formatBytes(d.code);
+        $("ro").textContent = formatBytes(d.ro);
+        $("rw").textContent = formatBytes(d.rw);
+        $("zi").textContent = formatBytes(d.zi);
+
+        const status = $("status");
+
+        const messages = [];
+
+        if (flashPercent > 100) {
+            messages.push(
+                "Flash 容量不足，程序无法完整装入当前配置的 Flash。"
+            );
+        } else if (flashPercent >= 90) {
+            messages.push(
+                "Flash 使用率较高，建议关注后续代码增长。"
+            );
+        } else {
+            messages.push("Flash 容量充足。");
+        }
+
+        if (ramPercent > 100) {
+            messages.push(
+                "RAM 静态数据已超过配置容量，需要检查内存配置。"
+            );
+        } else if (ramPercent >= 85) {
+            messages.push(
+                "RAM 使用率较高，栈和堆空间可能不足，需要重点检查。"
+            );
+        } else {
+            messages.push(
+                "RAM 静态数据占用处于当前容量范围内，但仍需为栈和堆预留空间。"
+            );
+        }
+
+        status.textContent = messages.join(" ");
+        status.className = "status";
+
+        if (flashPercent > 100 || ramPercent > 100) {
+            status.classList.add("danger");
+        } else if (
+            flashPercent >= 90 || ramPercent >= 85
+        ) {
+            status.classList.add("warning");
+        }
+
+    } catch (e) {
+
+        $("error").textContent = e.message;
+        $("error").style.display = "block";
+
+    }
+}
+
+// 加载默认示例
+function loadExample() {
+
+    $("input").value =
+        "Program Size: Code=9116 RO-data=352 RW-data=12 ZI-data=2484";
+
+    analyze();
+}
+
+// 清除全部页面数据
+function clearAll() {
+
+    $("input").value = "";
+
+    $("results").style.display = "none";
+
+    $("error").textContent = "";
+    $("error").style.display = "none";
+
+    $("customFlash").value = "";
+    $("customRam").value = "";
+
+    $("flash").value = "64";
+    $("ram").value = "20";
+
+    memoryData = null;
+}
+
+// 按钮事件
+$("analyzeBtn").addEventListener("click", analyze);
+$("exampleBtn").addEventListener("click", loadExample);
+$("clearBtn").addEventListener("click", clearAll);
+
+// MCU 容量变化后自动重新计算
+["flash", "ram", "customFlash", "customRam"].forEach(id => {
+
+    $(id).addEventListener("change", render);
+    $(id).addEventListener("input", render);
+
+});
+
+// 不自动保存、不恢复、不上传任何数据
+
+</script>
+
+</body>
+</html>
